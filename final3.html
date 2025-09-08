@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Coal Blending Ratio — light theme</title>
+  <style>
+    :root{
+      --bg: #F7F8FA;        
+      --card: #FFFFFF;      
+      --muted: #6b7280;     
+      --text: #111827;      
+      --accent: #b71c1c;    
+      --border: #E5E7EB;    
+      --input-border: #D1D5DB; 
+      --accent-btn: #0f4db2;
+      --color-blue-800: oklch(.424 .199 265.638);
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start; /* shift left */
+      padding: 8px 14px;
+    }
+
+    h1 {
+      color: var(--text);
+      margin: 8px 0;
+      font-size: 1.3rem; /* smaller */
+      text-align: left;
+    }
+
+    .upload-btn {
+      display: inline-block;
+      background: var(--accent-btn);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 6px 3px;
+      border: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      font-size: 0.85rem;
+    }
+
+    .main-container {
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      max-width: 900px; /* restrict width */
+      align-items:flex-start;
+    }
+
+    .mills-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+      align-items: center;
+      font-size: 0.8rem;
+      width: 100%;
+    }
+
+    .mill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      text-align: center;
+      padding: 6px;
+      color: var(--text);
+      min-height: 34px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow: 0 1px 2px rgba(16,24,40,0.03);
+      border-radius: 6px;
+    }
+
+    .mill.red {
+      background: var(--accent);
+      color: #fff;
+      font-weight:700;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    /* special headers to blue */
+    .mill.coal-flow,
+    .mill.gcv,
+    .mill.aft-head,
+    .mill.cost-head {
+      background: var(--color-blue-800);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .dropdown {
+      width: 94%;
+      padding:6px;
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      box-sizing: border-box;
+      font-size: 0.8rem;
+    }
+
+    .percentage-input, .flow-input, .cost-input, .generation-input {
+      width: 88%;
+      padding:6px;
+      background: #fff;
+      border:1px solid var(--input-border);
+      color: var(--text);
+      text-align:center;
+      border-radius: 4px;
+      box-sizing: border-box;
+      outline: none;
+      font-size: 0.8rem;
+    }
+
+    .percentage-input::placeholder, .flow-input::placeholder, .cost-input::placeholder {
+      color: var(--muted);
+    }
+
+    .cost-input { border:2px solid #F1C40F; background:#fff; }
+
+    .gcv-box {
+      width: 92%;
+      padding:6px;
+      text-align:center;
+      font-weight:700;
+      background:#F3F4F6;
+      border:1px solid var(--input-border);
+      color: var(--text);
+      border-radius: 4px;
+      box-sizing: border-box;
+      font-size: 0.8rem;
+    }
+
+    .aft { min-height: 28px; color: var(--text); }
+
+    .summary-table {
+      display: grid;
+      grid-template-columns: 140px 110px;
+      gap:6px;
+      width:280px;
+      margin-bottom:14px;
+      font-size: 0.8rem;
+    }
+
+    .summary-cell {
+      background: var(--card);
+      border:1px solid var(--border);
+      padding:8px;
+      color:var(--text);
+      text-align:center;
+      border-radius:6px;
+    }
+
+    .summary-header {
+      background:#F3F4F6;
+      font-weight:700;
+      color:var(--text);
+    }
+.summary-cell.summary-header {
+  background: var(--color-blue-800);
+  font-weight: 700;
+  color: #fff;  /* white text on blue */
+}
+
+    #loader { display:none; color:var(--muted); margin-top:4px; font-size:0.8rem; }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div>
+    <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none" />
+    <label for="excelFile" class="upload-btn">Upload Excel</label>
+  </div>
+
+  <h1>COAL BLENDING RATIO</h1>
+  <div id="loader">Loading... please wait</div>
+
+  <div class="main-container">
+    <div class="mills-grid" id="millsGrid">
+      <!-- header row -->
+      <div></div>
+      <div class="mill red">MILL-A</div>
+      <div class="mill red">MILL-B</div>
+      <div class="mill red">MILL-C</div>
+      <div class="mill red">MILL-D</div>
+      <div class="mill red">MILL-E</div>
+      <div class="mill red">MILL-F</div>
+      <div class="mill gcv">GCV</div>
+      <div class="mill cost-head">Cost</div>
+
+      <!-- Row 1 -->
+      <div class="mill"><select class="dropdown" id="coalDrop1"></select></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="0" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="1" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="2" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="3" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="4" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="5" placeholder="%"></div>
+      <div class="mill"><div id="gcvBox1" class="gcv-box">--</div></div>
+      <div class="mill"><input type="text" id="costBox1" class="cost-input" placeholder="Cost"></div>
+
+      <!-- Row 2 -->
+      <div class="mill"><select class="dropdown" id="coalDrop2"></select></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="0" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="1" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="2" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="3" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="4" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="5" placeholder="%"></div>
+      <div class="mill"><div id="gcvBox2" class="gcv-box">--</div></div>
+      <div class="mill"><input type="text" id="costBox2" class="cost-input" placeholder="Cost"></div>
+
+      <!-- Row 3 -->
+      <div class="mill"><select class="dropdown" id="coalDrop3"></select></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="0" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="1" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="2" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="3" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="4" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="5" placeholder="%"></div>
+      <div class="mill"><div id="gcvBox3" class="gcv-box">--</div></div>
+      <div class="mill"><input type="text" id="costBox3" class="cost-input" placeholder="Cost"></div>
+
+      <!-- Row 4: Coal Flow -->
+      <div class="mill coal-flow">Coal Flow</div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="0" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="1" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="2" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="3" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="4" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="5" placeholder="t"></div>
+      <div class="mill">--</div>
+      <div class="mill">--</div>
+
+      <!-- Row 5: AFT -->
+      <div class="mill aft-head">AFT</div>
+      <div class="mill aft" data-mill="0">--</div>
+      <div class="mill aft" data-mill="1">--</div>
+      <div class="mill aft" data-mill="2">--</div>
+      <div class="mill aft" data-mill="3">--</div>
+      <div class="mill aft" data-mill="4">--</div>
+      <div class="mill aft" data-mill="5">--</div>
+      <div class="mill">--</div>
+      <div class="mill">--</div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-table">
+      <div class="summary-cell summary-header">Generation (MW)</div>
+      <div class="summary-cell"><input id="generation" class="generation-input" placeholder="MW" /></div>
+
+      <div class="summary-cell summary-header">Total Coal Flow</div>
+      <div class="summary-cell" id="totalFlow">0</div>
+
+      <div class="summary-cell summary-header">Average GCV</div>
+      <div class="summary-cell" id="avgGCV">0</div>
+
+      <div class="summary-cell summary-header">Average AFT</div>
+      <div class="summary-cell" id="avgAFT">--</div>
+
+      <div class="summary-cell summary-header">Heat Rate</div>
+      <div class="summary-cell" id="heatRate">--</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</body>
+</html>

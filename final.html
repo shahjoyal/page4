@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Coal Blending Ratio — merged</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #000;
+      color: #0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 18px;
+    }
+    h1 { color: yellow; margin: 12px auto; font-size: 1.8rem; text-align: center; }
+    .upload-btn {
+      display: inline-block; background: #020947; color: #fff; padding: 8px 14px;
+      border-radius: 6px; cursor: pointer; font-weight: bold; margin: 10px 5px; border: none;
+    }
+    .main-container { display:flex; flex-direction:column; gap:18px; width:100%; align-items:center; }
+    .mills-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+      align-items: center;
+      font-size: 0.95rem;
+      width: 92%;
+    }
+    .mill {
+      background: #111;
+      border: 1px solid #555;
+      text-align: center;
+      padding: 6px;
+      color: white;
+      min-height: 40px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .mill.red { background:#a00; font-weight:700; }
+    .dropdown {
+      width: 96%; padding:6px; background:#000; color:#0f0; border:1px solid #555;
+    }
+    .percentage-input, .flow-input, .cost-input, .generation-input {
+      width: 90%; padding:6px; background:#000; border:1px solid #0f0; color:#0f0; text-align:center;
+    }
+    .cost-input { border:2px solid yellow; color: yellow; }
+    .gcv-box {
+      width: 92%; padding:6px; text-align:center; font-weight:700; background:#000; border:1px solid #555; color:#0f0;
+    }
+    .aft { min-height: 34px; }
+    .summary-table {
+      display: grid; grid-template-columns: 160px 140px; gap:8px; width:360px; margin-bottom:20px;
+    }
+    .summary-cell { background:#111; border:1px solid #555; padding:8px; color:white; text-align:center; }
+    .summary-header { background:#333; font-weight:700; color:white; }
+    #loader { display:none; color:yellow; margin-top:6px; }
+    @media (max-width:1000px){
+      .mills-grid { font-size:0.85rem; width:98%; grid-template-columns: repeat(9, 1fr); }
+      .summary-table { width:320px; grid-template-columns: 140px 110px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div style="margin-top:8px;">
+    <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none" />
+    <label for="excelFile" class="upload-btn">Upload Excel</label>
+  </div>
+
+  <h1>COAL BLENDING RATIO</h1>
+  <div id="loader">Loading... please wait</div>
+
+  <div class="main-container">
+    <div class="mills-grid" id="millsGrid">
+      <!-- header row -->
+      <div></div>
+      <div class="mill red">MILL-A</div>
+      <div class="mill red">MILL-B</div>
+      <div class="mill red">MILL-C</div>
+      <div class="mill red">MILL-D</div>
+      <div class="mill red">MILL-E</div>
+      <div class="mill red">MILL-F</div>
+      <div class="mill">GCV</div>
+      <div class="mill">Cost</div>
+
+      <!-- Row 1: Coal selection 1 (first cell = dropdown, columns 2-7 = % under mills) -->
+      <div class="mill"><select class="dropdown" id="coalDrop1"></select></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="0" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="1" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="2" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="3" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="4" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="1" data-mill="5" placeholder="%"></div>
+      <div class="mill"><div id="gcvBox1" class="gcv-box">--</div></div>
+      <div class="mill"><input type="text" id="costBox1" class="cost-input" placeholder="Cost"></div>
+
+      <!-- Row 2: Coal selection 2 -->
+      <div class="mill"><select class="dropdown" id="coalDrop2"></select></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="0" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="1" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="2" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="3" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="4" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="2" data-mill="5" placeholder="%"></div>
+      <div class="mill"><div id="gcvBox2" class="gcv-box">--</div></div>
+      <div class="mill"><input type="text" id="costBox2" class="cost-input" placeholder="Cost"></div>
+
+      <!-- Row 3: Coal selection 3 -->
+      <div class="mill"><select class="dropdown" id="coalDrop3"></select></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="0" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="1" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="2" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="3" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="4" placeholder="%"></div>
+      <div class="mill"><input type="text" class="percentage-input" data-row="3" data-mill="5" placeholder="%"></div>
+      <div class="mill"><div id="gcvBox3" class="gcv-box">--</div></div>
+      <div class="mill"><input type="text" id="costBox3" class="cost-input" placeholder="Cost"></div>
+
+      <!-- Row 4: Coal Flow -->
+      <div class="mill">Coal Flow</div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="0" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="1" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="2" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="3" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="4" placeholder="t"></div>
+      <div class="mill"><input type="text" class="flow-input" data-mill="5" placeholder="t"></div>
+      <div class="mill">--</div>
+      <div class="mill">--</div>
+
+      <!-- Row 5: AFT (calculated per mill) -->
+      <div class="mill">AFT</div>
+      <div class="mill aft" data-mill="0">--</div>
+      <div class="mill aft" data-mill="1">--</div>
+      <div class="mill aft" data-mill="2">--</div>
+      <div class="mill aft" data-mill="3">--</div>
+      <div class="mill aft" data-mill="4">--</div>
+      <div class="mill aft" data-mill="5">--</div>
+      <div class="mill">--</div>
+      <div class="mill">--</div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-table" aria-hidden="false">
+      <div class="summary-cell summary-header">Generation (MW)</div>
+      <div class="summary-cell"><input id="generation" class="generation-input" placeholder="MW" /></div>
+
+      <div class="summary-cell summary-header">Total Coal Flow</div>
+      <div class="summary-cell" id="totalFlow">0</div>
+
+      <div class="summary-cell summary-header">Average GCV</div>
+      <div class="summary-cell" id="avgGCV">0</div>
+
+      <div class="summary-cell summary-header">Average AFT</div>
+      <div class="summary-cell" id="avgAFT">--</div>
+
+      <div class="summary-cell summary-header">Heat Rate</div>
+      <div class="summary-cell" id="heatRate">--</div>
+    </div>
+  </div>
+
+<script>
+  let excelData = [];
+
+  // load excel and populate dropdowns
+  document.getElementById("excelFile").addEventListener("change", handleFile, false);
+  function handleFile(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    document.getElementById("loader").style.display = "block";
+    const reader = new FileReader();
+    reader.onload = function(event){
+      setTimeout(() => {
+        try {
+          const data = new Uint8Array(event.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          excelData = XLSX.utils.sheet_to_json(worksheet, { defval: null });
+
+          // get unique coal names
+          const coalValues = [...new Set(excelData.map(r => r["Coal"]).filter(v => v))];
+
+          [1,2,3].forEach(i=>{
+            const drop = document.getElementById("coalDrop"+i);
+            drop.innerHTML = "";
+            const empty = document.createElement("option");
+            empty.value = ""; empty.textContent = "-- Select Coal --";
+            drop.appendChild(empty);
+            coalValues.forEach(c=>{
+              const opt = document.createElement("option");
+              opt.value = c; opt.textContent = c;
+              drop.appendChild(opt);
+            });
+          });
+
+          attachAutoUpdate();
+        } catch(err){
+          console.error(err);
+          alert("Error reading file.");
+        } finally {
+          document.getElementById("loader").style.display = "none";
+        }
+      }, 250);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // helper: lookup numeric cell for a coal
+  function findRowForCoal(coalName){
+    if(!coalName) return null;
+    return excelData.find(r => {
+      // tolerant compare (string)
+      const c = r["Coal"];
+      return (c !== undefined && c !== null && String(c) === String(coalName));
+    }) || null;
+  }
+  function getValue(coalName, key){
+    const row = findRowForCoal(coalName);
+    if(!row) return 0;
+    const v = row[key];
+    if(v === null || v === undefined || v === "") return 0;
+    return Number(v) || 0;
+  }
+
+  // AFT formula exactly as provided (returns a number)
+  function calcAFT(ox){
+    const total = Object.values(ox).reduce((a,b)=>a+b,0);
+    if(total === 0) return 0;
+    const sum = (ox["SiO₂"]||0) + (ox["Al₂O₃"]||0);
+    let aft = 0;
+    if(sum < 55){
+      aft = 1245 + (1.1*(ox["SiO₂"]||0)) + (0.95*(ox["Al₂O₃"]||0)) - (2.5*(ox["Fe₂O₃"]||0)) - (2.98*(ox["CaO"]||0)) - (4.5*(ox["MgO"]||0)) - (7.89*((ox["Na₂O"]||0) + (ox["K₂O"]||0))) - (1.7*(ox["SO₃"]||0)) - (0.63*(ox["TiO₂"]||0));
+    } else if(sum < 75){
+      aft = 1323 + (1.45*(ox["SiO₂"]||0)) + (0.683*(ox["Al₂O₃"]||0)) - (2.39*(ox["Fe₂O₃"]||0)) - (3.1*(ox["CaO"]||0)) - (4.5*(ox["MgO"]||0)) - (7.49*((ox["Na₂O"]||0) + (ox["K₂O"]||0))) - (2.1*(ox["SO₃"]||0)) - (0.63*(ox["TiO₂"]||0));
+    } else {
+      aft = 1395 + (1.2*(ox["SiO₂"]||0)) + (0.9*(ox["Al₂O₃"]||0)) - (2.5*(ox["Fe₂O₃"]||0)) - (3.1*(ox["CaO"]||0)) - (4.5*(ox["MgO"]||0)) - (7.2*((ox["Na₂O"]||0) + (ox["K₂O"]||0))) - (1.7*(ox["SO₃"]||0)) - (0.63*(ox["TiO₂"]||0));
+    }
+    return Number(aft);
+  }
+
+  // update GCV & Cost boxes (the 3 boxes in GCV & Cost columns)
+  function updateGCVCostBoxes(){
+    const c1 = document.getElementById("coalDrop1").value;
+    const c2 = document.getElementById("coalDrop2").value;
+    const c3 = document.getElementById("coalDrop3").value;
+
+    const r1 = findRowForCoal(c1);
+    const r2 = findRowForCoal(c2);
+    const r3 = findRowForCoal(c3);
+
+    document.getElementById("gcvBox1").innerText = r1 ? ( (r1["GCV"]!==undefined && r1["GCV"]!==null && r1["GCV"]!=="") ? Number(r1["GCV"]).toFixed(2) : "--") : "--";
+    document.getElementById("gcvBox2").innerText = r2 ? ( (r2["GCV"]!==undefined && r2["GCV"]!==null && r2["GCV"]!=="") ? Number(r2["GCV"]).toFixed(2) : "--") : "--";
+    document.getElementById("gcvBox3").innerText = r3 ? ( (r3["GCV"]!==undefined && r3["GCV"]!==null && r3["GCV"]!=="") ? Number(r3["GCV"]).toFixed(2) : "--") : "--";
+
+    // cost: prefer key "Cost" if present else try "COST" or "Price"
+    function extractCost(row){
+      if(!row) return "";
+      if(row["Cost"] !== undefined) return String(row["Cost"]);
+      if(row["COST"] !== undefined) return String(row["COST"]);
+      if(row["Price"] !== undefined) return String(row["Price"]);
+      return "";
+    }
+    document.getElementById("costBox1").value = extractCost(r1);
+    document.getElementById("costBox2").value = extractCost(r2);
+    document.getElementById("costBox3").value = extractCost(r3);
+  }
+
+  // main calculations: per-mill blended GCV, per-mill AFT, totals & averages
+  function calculateBlended(){
+    const coal1 = document.getElementById("coalDrop1").value;
+    const coal2 = document.getElementById("coalDrop2").value;
+    const coal3 = document.getElementById("coalDrop3").value;
+
+    // oxide keys
+    const oxKeys = ["SiO₂","Al₂O₃","Fe₂O₃","CaO","MgO","Na₂O","K₂O","SO₃","TiO₂"];
+
+    let totalFlow = 0;
+    let weightedGCV = 0;
+    let weightedAFT = 0;
+
+    // iterate mills (0..5 = A..F)
+    for(let m = 0; m < 6; m++){
+      const p1 = parseFloat( document.querySelector(`.percentage-input[data-row="1"][data-mill="${m}"]`)?.value ) || 0;
+      const p2 = parseFloat( document.querySelector(`.percentage-input[data-row="2"][data-mill="${m}"]`)?.value ) || 0;
+      const p3 = parseFloat( document.querySelector(`.percentage-input[data-row="3"][data-mill="${m}"]`)?.value ) || 0;
+
+      // per-coal GCV values (from sheet)
+      const gcv1 = getValue(coal1, "GCV");
+      const gcv2 = getValue(coal2, "GCV");
+      const gcv3 = getValue(coal3, "GCV");
+
+      // blended GCV for this mill (by %, scaled)
+      const blendedGCV = (gcv1 * (p1/100)) + (gcv2 * (p2/100)) + (gcv3 * (p3/100));
+
+      // build oxide weighted composition for this mill
+      let ox = {};
+      oxKeys.forEach(k => {
+        ox[k] = (getValue(coal1, k) * (p1/100)) + (getValue(coal2, k) * (p2/100)) + (getValue(coal3, k) * (p3/100));
+      });
+
+      const aftVal = calcAFT(ox); // numeric
+
+      // write per-mill AFT into grid
+      const aftCell = document.querySelector(`.aft[data-mill="${m}"]`);
+      if(aftCell) aftCell.innerText = isFinite(aftVal) ? Number(aftVal).toFixed(2) : "--";
+
+      // flow for this mill
+      const flow = parseFloat( document.querySelector(`.flow-input[data-mill="${m}"]`)?.value ) || 0;
+
+      if(flow > 0){
+        totalFlow += flow;
+        weightedGCV += (flow * blendedGCV);
+        weightedAFT += (flow * aftVal);
+      }
+    }
+
+    const avgGCV = totalFlow > 0 ? (weightedGCV / totalFlow) : 0;   // same formula as first code (weighted by flows)
+    const avgAFT = totalFlow > 0 ? (weightedAFT / totalFlow) : 0;
+
+    document.getElementById("totalFlow").innerText = Number(totalFlow).toFixed(2);
+    document.getElementById("avgGCV").innerText = totalFlow>0 ? Number(avgGCV).toFixed(2) : 0;
+    document.getElementById("avgAFT").innerText = totalFlow>0 ? Number(avgAFT).toFixed(2) : "--";
+
+    const generation = parseFloat(document.getElementById("generation").value) || 0;
+    if(generation > 0 && totalFlow > 0){
+      const heatRate = (totalFlow * avgGCV) / generation;
+      document.getElementById("heatRate").innerText = Number(heatRate).toFixed(2);
+    } else {
+      document.getElementById("heatRate").innerText = "--";
+    }
+  }
+
+  function attachAutoUpdate(){
+    // percent, flow, generation, and cost inputs trigger calculation
+    document.querySelectorAll(".percentage-input, .flow-input, #generation, .cost-input").forEach(inp => {
+      inp.addEventListener("input", calculateBlended);
+    });
+
+    // dropdown change updates gcv/cost boxes and recompute
+    ["coalDrop1","coalDrop2","coalDrop3"].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.addEventListener("change", () => { updateGCVCostBoxes(); calculateBlended(); });
+    });
+
+    // update GCV/Cost boxes initially if dropdowns already set
+    updateGCVCostBoxes();
+    // also calculate on load
+    calculateBlended();
+  }
+
+  // attach a small safety: when user clicks upload label without a file selected, no error.
+  document.querySelector(".upload-btn").addEventListener("click", ()=>{ /* nothing else */ });
+
+  // optionally initialize attachAutoUpdate even before loading excel so inputs respond
+  attachAutoUpdate();
+</script>
+</body>
+</html>
